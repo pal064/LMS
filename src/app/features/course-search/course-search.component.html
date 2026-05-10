@@ -1,0 +1,241 @@
+<div class="lms-wrapper">
+
+  <!-- ── HEADER ── -->
+  <header class="lms-header">
+      <div class="brand">
+        <span class="brand-name">LMS</span>
+      </div>
+      <p class="brand-tagline">Discover the right course for your next skill leap</p>
+  </header>
+
+  <!-- ── HERO SEARCH PANEL ── -->
+  <section class="search-panel" aria-label="Course Search">
+    <div class="panel-inner">
+      <h2 class="panel-heading">Find Your Course</h2>
+
+      <form [formGroup]="searchForm" (ngSubmit)="onSearch()" novalidate class="search-form">
+
+        <!-- Technology Input -->
+        <div class="field-group">
+          <label class="field-label" for="technology">
+            Enter Technology/Course<span class="required-mark">*</span>
+          </label>
+          <div class="input-row">
+            <input
+              id="technology"
+              formControlName="technology"
+              type="text"
+              class="text-input"
+              [class.input-error]="technologyControl.touched && technologyControl.invalid"
+              placeholder="e.g. Angular, React, Python…"
+              autocomplete="off"
+              aria-describedby="techError"
+            />
+            
+            <button type="button" class="icon-btn" (click)="onClear()" title="Clear search" aria-label="Clear search">
+              ✕
+            </button>
+          </div>
+
+          <!-- Inline validation error -->
+          <p *ngIf="getTechnologyError()" id="techError" class="field-error" role="alert">
+            {{ getTechnologyError() }}
+          </p>
+
+        </div> 
+
+        <!-- Filter Row -->
+        <div class="filter-row">
+
+          <!-- Duration Range -->
+          <div class="filter-field">
+            <label class="field-label" for="durationRange">Duration Range</label>
+            <select id="durationRange" formControlName="durationRange" class="select-input">
+              <option [value]="null">Select duration</option>
+              <option *ngFor="let range of durationRanges" [value]="range.label">
+                {{ range.label }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Level -->
+          <div class="filter-field">
+            <label class="field-label" for="level">Level</label>
+            <select id="level" formControlName="level" class="select-input">
+              <option [value]="null">Select level</option>
+              <option *ngFor="let lvl of levelOptions" [value]="lvl">{{ lvl }}</option>
+            </select>
+          </div>
+
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="btn-row">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="isLoading"
+            aria-label="Search courses"
+          >
+            <span *ngIf="!isLoading">🔍 Search Courses</span>
+            <span *ngIf="isLoading" class="spinner" aria-live="polite">Searching…</span>
+          </button>
+          <button type="button" class="btn btn-ghost" (click)="onClear()">
+            Reset
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </section>
+
+  <!-- ── RESULTS SECTION ── -->
+  <section class="results-section" *ngIf="hasSearched" aria-live="polite">
+    <div class="results-inner">
+
+      <!-- Loading skeleton -->
+      <div *ngIf="isLoading" class="skeleton-grid" aria-label="Loading courses">
+        <div *ngFor="let _ of [1,2,3,4,5,6]" class="skeleton-card">
+          <div class="skel skel-title"></div>
+          <div class="skel skel-line"></div>
+          <div class="skel skel-line short"></div>
+        </div>
+      </div>
+
+      <!-- Error state -->
+      <div *ngIf="!isLoading && errorMessage" class="error-banner" role="alert">
+        <span class="error-icon">⚠</span> {{ errorMessage }}
+      </div>
+
+      <!-- Empty state -->
+      <div *ngIf="!isLoading && !errorMessage && searchResults.length === 0" class="empty-state">
+        <div class="empty-icon">🔭</div>
+        <h3>No courses found</h3>
+        <p>Try a different technology name or adjust your filters.</p>
+      </div>
+
+      <!-- Results count + grid -->
+      <ng-container *ngIf="!isLoading && searchResults.length > 0">
+        <div class="results-meta">
+          <span class="results-count">{{ searchResults.length }} course{{ searchResults.length !== 1 ? 's' : '' }} found</span>
+        </div>
+
+        <div class="course-grid">
+          <article
+            *ngFor="let course of searchResults; trackBy: course?.id"
+            class="course-card"
+            [class.card-selected]="selectedCourse?.id === course.id"
+            (click)="onCourseSelect(course)"
+            (keydown.enter)="onCourseSelect(course)"
+            (keydown.space)="onCourseSelect(course)"
+            tabindex="0"
+            role="button"
+            [attr.aria-pressed]="selectedCourse?.id === course.id"
+            [attr.aria-label]="course.name + ' — ' + course.technology"
+          >
+            <!-- Card header band -->
+            <div class="card-band">
+              <span class="card-tech-badge">{{ course.technology }}</span>
+              <span class="card-level" [ngClass]="getLevelClass(course.level)">{{ course.level }}</span>
+            </div>
+
+            <!-- Course name -->
+            <h3 class="card-title">{{ course.name }}</h3>
+
+            <!-- Meta row -->
+            <div class="card-meta">
+              <span class="meta-item duration-badge">
+                🕐 {{ course.duration | duration }}
+              </span>
+              <span class="meta-item">
+                <span class="stars" [attr.aria-label]="'Rating: ' + course.rating + ' out of 5'">
+                  <span *ngFor="let filled of getStarArray(course.rating)" [class.star-filled]="filled" class="star">★</span>
+                </span>
+                <span class="rating-num">{{ course.rating }}</span>
+              </span>
+            </div>
+
+            <!-- Description -->
+            <p class="card-desc">{{ course.description }}</p>
+
+            <!-- Instructor -->
+            <p class="card-instructor">👤 {{ course.instructor }}</p>
+
+            <!-- Tags -->
+            <div class="card-tags">
+              <span *ngFor="let tag of course.tags" class="tag">{{ tag }}</span>
+            </div>
+
+            <!-- Enrolment -->
+            <p class="card-enrolled">{{ course.enrolledCount | number }} enrolled</p>
+
+            <!-- Delete (admin action) -->
+            <!-- <button
+              class="btn-delete"
+              (click)="$event.stopPropagation(); onDeleteCourse(course.id)"
+              title="Remove course"
+              [attr.aria-label]="'Delete ' + course.name"
+            >✕ Remove</button> -->
+
+          </article>
+        </div>
+      </ng-container>
+
+    </div>
+  </section>
+
+  <!-- ── COURSE DETAIL DRAWER ── -->
+  <aside
+    *ngIf="selectedCourse"
+    class="detail-drawer"
+    role="complementary"
+    aria-label="Course detail"
+  >
+    <div class="drawer-inner">
+      <button class="drawer-close" (click)="selectedCourse = null" aria-label="Close detail panel">✕</button>
+
+      <span class="drawer-tech">{{ selectedCourse.technology }}</span>
+      <h2 class="drawer-title">{{ selectedCourse.name }}</h2>
+
+      <div class="drawer-stats">
+        <div class="stat">
+          <span class="stat-label">Duration</span>
+          <span class="stat-value">{{ selectedCourse.duration | duration }}</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Level</span>
+          <span class="stat-value" [ngClass]="getLevelClass(selectedCourse.level)">{{ selectedCourse.level }}</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Rating</span>
+          <span class="stat-value">{{ selectedCourse.rating }} / 5</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Enrolled</span>
+          <span class="stat-value">{{ selectedCourse.enrolledCount | number }}</span>
+        </div>
+      </div>
+
+      <h3 class="drawer-section-label">About this course</h3>
+      <p class="drawer-desc">{{ selectedCourse.description }}</p>
+
+      <h3 class="drawer-section-label">Instructor</h3>
+      <p class="drawer-instructor">{{ selectedCourse.instructor }}</p>
+
+      <h3 class="drawer-section-label">Topics covered</h3>
+      <div class="drawer-tags">
+        <span *ngFor="let tag of selectedCourse.tags" class="tag tag-lg">{{ tag }}</span>
+      </div>
+
+      <button class="btn btn-primary full-width mt-4" (click)="selectedCourse = null">
+        Close
+      </button>
+    </div>
+  </aside>
+
+  <!-- footer -->
+  <footer class="lms-footer">
+    <p>LMS · Built with SOLID principles @pallabi</p>
+  </footer>
+
+</div>

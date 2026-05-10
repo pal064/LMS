@@ -89,10 +89,15 @@
             "styles": [
               "src/styles.css"
             ],
-            "scripts": []
+            "scripts": [],
+            "karmaConfig": "karma.conf.js",
+            "include": ["src/**/*.spec.ts"]
           }
         }
       }
     }
+  },
+  "cli": {
+    "analytics": "79d0c21f-0b83-4b0f-9fa8-36e3e07174ad"
   }
 }
