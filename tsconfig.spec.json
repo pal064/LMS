@@ -5,8 +5,8 @@
     "outDir": "./out-tsc/spec",
     "types": [
       "jasmine",
-      "jest",
-      "mocha"
+      // "jest",
+      // "mocha"
     ]
   },
   "include": [
